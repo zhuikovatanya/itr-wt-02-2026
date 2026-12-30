@@ -21,3 +21,11 @@ class InMemoryUsersRepository(UserRepository):
             if user.username == username:
                 return user
         raise UserNotFoundException(f"User not found: {username}")
+
+    def delete(self, uuid: UUID) -> None:
+        if uuid not in self._users:
+            raise UserNotFoundException(f"User not found: {uuid}")
+        del self._users[uuid]
+
+    def get_all(self) -> list[User]:
+        return list(self._users.values())
