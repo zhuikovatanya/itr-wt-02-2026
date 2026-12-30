@@ -7,11 +7,28 @@ from blog.exceptions import NotFoundException
 class DIContainer:
     def __init__(self) -> None:
         self._resolves: dict[type, Any] = {}
+        self._resolving: list[type] = []
 
     def bind(self, type_: type, resolver: type | object) -> None:
         self._resolves[type_] = resolver
 
+    def singleton[T](self, type_: type[T], cls: type[T]) -> None:
+        """Привязывает тип к одному экземпляру указанного класса."""
+        self.bind(type_, self.get(cls))
+
     def get[T](self, type_: type[T]) -> T:
+        if type_ in self._resolving:
+            first = self._resolving.index(type_)
+            chain = " -> ".join(t.__qualname__ for t in [*self._resolving[first:], type_])
+            raise NotFoundException(f"Circular dependency: {chain}")
+
+        self._resolving.append(type_)
+        try:
+            return self._resolve(type_)
+        finally:
+            self._resolving.pop()
+
+    def _resolve[T](self, type_: type[T]) -> T:
         if type_ in self._resolves:
             resolver = self._resolves[type_]
             if isinstance(resolver, type):
@@ -25,15 +42,23 @@ class DIContainer:
         if constructor is object.__init__:
             return type_()
 
+        if not inspect.isfunction(constructor):
+            raise NotFoundException(f"Cannot resolve type: {self._type_name(type_)}")
+
         hints = get_type_hints(constructor)
         arguments: dict[str, Any] = {}
 
         for name, parameter in inspect.signature(constructor).parameters.items():
-            if name == "self" or parameter.kind in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD):
+            if name == "self" or parameter.kind in (
+                parameter.VAR_POSITIONAL,
+                parameter.VAR_KEYWORD,
+            ):
                 continue
 
             if name not in hints:
-                raise NotFoundException(f"Cannot resolve parameter without type hint: {type_.__qualname__}.{name}")
+                raise NotFoundException(
+                    f"Cannot resolve parameter without type hint: {type_.__qualname__}.{name}"
+                )
 
             try:
                 arguments[name] = self.get(hints[name])
@@ -63,4 +88,3 @@ class DIContainer:
         if isinstance(type_, type):
             return f"{type_.__module__}.{type_.__qualname__}"
         return repr(type_)
-
