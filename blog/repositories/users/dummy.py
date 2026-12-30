@@ -4,6 +4,7 @@ from blog.uuid import UUID
 from blog.person.name import Name
 from blog.repositories.users.interface import UsersRepository
 
+
 class DummyUsersRepository(UsersRepository):
     def save(self, user: User) -> None:
         pass
@@ -13,3 +14,6 @@ class DummyUsersRepository(UsersRepository):
 
     def get_by_username(self, username: str) -> User:
         return User(UUID.random(), "user123", Name("first", "last"))
+
+    def delete(self, uuid: UUID) -> None:
+        pass

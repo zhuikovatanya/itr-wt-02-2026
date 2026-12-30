@@ -22,6 +22,9 @@ class EmptyUsersRepository(UsersRepository):
     def get_by_username(self, username: str) -> User:
         raise UserNotFoundException("Not found")
 
+    def delete(self, uuid: UUID) -> None:
+        raise UserNotFoundException("Not found")
+
 
 def test_it_throws_an_exception_when_user_already_exists() -> None:
     command = CreateUserCommand(DummyUsersRepository())

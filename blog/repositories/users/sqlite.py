@@ -51,6 +51,15 @@ class SqliteUsersRepository(UsersRepository):
         )
         return self._fetch_user(cursor, username)
 
+    def delete(self, uuid: UUID) -> None:
+        cursor = self._connection.execute(
+            "DELETE FROM users WHERE uuid = :uuid",
+            {"uuid": str(uuid)},
+        )
+        self._connection.commit()
+        if cursor.rowcount == 0:
+            raise UserNotFoundException(f"User not found: {uuid}")
+
     def _fetch_user(self, cursor: sqlite3.Cursor, payload: str) -> User:
         row = cursor.fetchone()
         if row is None:
