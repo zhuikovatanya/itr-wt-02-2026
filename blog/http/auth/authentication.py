@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+from blog.auth_token import AuthToken
 from blog.http.request import Request
 from blog.user import User
 
@@ -16,3 +17,10 @@ class PasswordAuthentication(Authentication, ABC):
 
 class TokenAuthentication(Authentication, ABC):
     """Аутентификация по токену."""
+
+    @abstractmethod
+    def authenticate(self, request: Request) -> tuple[AuthToken, User]:
+        """Проверяет действительность токена и загружает его владельца."""
+
+    def user(self, request: Request) -> User:
+        return self.authenticate(request)[1]

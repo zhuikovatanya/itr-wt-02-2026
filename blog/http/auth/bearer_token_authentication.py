@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from blog.auth_token import AuthToken
 from blog.exceptions import (
     AuthException,
     AuthTokenRepositoryException,
@@ -24,7 +25,7 @@ class BearerTokenAuthentication(TokenAuthentication):
         self._auth_tokens_repository = auth_tokens_repository
         self._users_repository = users_repository
 
-    def user(self, request: Request) -> User:
+    def authenticate(self, request: Request) -> tuple[AuthToken, User]:
         try:
             header = request.header("Authorization")
         except HttpException as error:
@@ -44,6 +45,6 @@ class BearerTokenAuthentication(TokenAuthentication):
             raise AuthException(f"Token expired: [{token}]")
 
         try:
-            return self._users_repository.get(auth_token.user_uuid)
+            return auth_token, self._users_repository.get(auth_token.user_uuid)
         except UserNotFoundException as error:
             raise AuthException(str(error)) from error

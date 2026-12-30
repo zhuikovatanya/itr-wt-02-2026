@@ -2,7 +2,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from blog.auth_token import AuthToken
-from blog.exceptions import AuthException
+from blog.exceptions import AuthException, InvalidCredentialsBody
 from blog.http.actions.action import Action
 from blog.http.auth.authentication import PasswordAuthentication
 from blog.http.request import Request
@@ -24,6 +24,8 @@ class Login(Action):
     def handle(self, request: Request) -> Response:
         try:
             user = self._password_authentication.user(request)
+        except InvalidCredentialsBody as error:
+            return ErrorResponse(str(error), status=400)
         except AuthException as error:
             return ErrorResponse(str(error), status=401)
 

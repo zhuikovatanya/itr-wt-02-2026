@@ -1,4 +1,9 @@
-from blog.exceptions import AuthException, HttpException, UserNotFoundException
+from blog.exceptions import (
+    AuthException,
+    HttpException,
+    InvalidCredentialsBody,
+    UserNotFoundException,
+)
 from blog.http.auth.authentication import PasswordAuthentication
 from blog.http.request import Request
 from blog.repositories.users.interface import UsersRepository
@@ -11,10 +16,10 @@ class JsonBodyPasswordAuthentication(PasswordAuthentication):
 
     def user(self, request: Request) -> User:
         try:
-            username = request.json_body_field("username")
-            password = request.json_body_field("password")
+            username = request.json_body_string("username")
+            password = request.json_body_string("password")
         except HttpException as error:
-            raise AuthException(str(error)) from error
+            raise InvalidCredentialsBody(str(error)) from error
 
         try:
             user = self._users_repository.get_by_username(username)
